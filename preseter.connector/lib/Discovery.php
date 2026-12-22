@@ -7,6 +7,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
 
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
+
+Loc::loadMessages(__FILE__);
 
 class Discovery
 {
@@ -31,7 +34,7 @@ class Discovery
     {
         $siteName = trim((string) Option::get('main', 'site_name', ''));
         if ($siteName === '') {
-            $siteName = (string) ($_SERVER['HTTP_HOST'] ?? '1С-Битрикс');
+            $siteName = (string) ($_SERVER['HTTP_HOST'] ?? (Loc::getMessage('PRESETER_DISC_DEFAULT_SITE') ?: '1C-Bitrix'));
         }
 
         $hasIblock = Loader::includeModule('iblock');
@@ -130,7 +133,7 @@ class Discovery
                 'id' => $iblockId,
                 'code' => (string) ($iblock['CODE'] ?? ''),
                 'typeId' => (string) ($iblock['IBLOCK_TYPE_ID'] ?? ''),
-                'name' => (string) ($iblock['NAME'] ?? ('Инфоблок #' . $iblockId)),
+                'name' => (string) ($iblock['NAME'] ?? (Loc::getMessage('PRESETER_DISC_IBLOCK_FALLBACK', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId))),
                 'isCatalog' => $isCatalog,
                 'isSku' => $isSku,
                 'catalogType' => $catalogType,

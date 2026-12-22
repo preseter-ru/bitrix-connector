@@ -6,6 +6,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
 }
 
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
+
+Loc::loadMessages(__FILE__);
 
 class CatalogReader
 {
@@ -32,7 +35,7 @@ class CatalogReader
 
         if ($sourceType === 'bx_iblock_sections') {
             if (!Config::isSectionsAllowed()) {
-                return ['ok' => false, 'status' => 403, 'code' => 'SECTIONS_DISABLED', 'error' => 'Работа с разделами отключена в настройках модуля 1С-Битрикс.'];
+                return ['ok' => false, 'status' => 403, 'code' => 'SECTIONS_DISABLED', 'error' => Loc::getMessage('PRESETER_CR_SECTIONS_DISABLED') ?: 'Sections disabled.'];
             }
             $iblockId = self::parseRestBaseId($restBase, 'section');
             return self::listIblockSections($iblockId, $page, $perPage, $search, $status, $sort);
@@ -40,7 +43,7 @@ class CatalogReader
 
         if ($sourceType === 'bx_hlblock') {
             if (!Config::isHlBlocksAllowed()) {
-                return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCKS_DISABLED', 'error' => 'Работа с Highload-блоками отключена в настройках модуля 1С-Битрикс.'];
+                return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCKS_DISABLED', 'error' => Loc::getMessage('PRESETER_CR_HLBLOCKS_DISABLED') ?: 'Highload-blocks disabled.'];
             }
             $hlId = self::parseRestBaseId($restBase, 'hlblock');
             return self::listHlBlockItems($hlId, $page, $perPage, $search, $sort);
@@ -50,7 +53,7 @@ class CatalogReader
             'ok' => false,
             'status' => 400,
             'code' => 'INVALID_SOURCE_TYPE',
-            'error' => 'Неизвестный тип источника: ' . $sourceType,
+            'error' => Loc::getMessage('PRESETER_CR_INVALID_SOURCE_TYPE', ['#TYPE#' => $sourceType]) ?: ('Unknown sourceType: ' . $sourceType),
         ];
     }
 
@@ -77,15 +80,15 @@ class CatalogReader
         string $sort
     ): array {
         if (!Loader::includeModule('iblock')) {
-            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => 'Модуль iblock недоступен.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => Loc::getMessage('PRESETER_CR_NO_IBLOCK') ?: 'Module iblock unavailable.'];
         }
         if ($iblockId <= 0 || !Config::isIblockAllowed($iblockId)) {
-            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => 'Инфоблок #' . $iblockId . ' не разрешён в настройках коннектора.'];
+            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => Loc::getMessage('PRESETER_CR_IBLOCK_FORBIDDEN', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId . ' forbidden.')];
         }
 
         $iblock = \CIBlock::GetByID($iblockId)->Fetch();
         if (!is_array($iblock)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'IBLOCK_NOT_FOUND', 'error' => 'Инфоблок #' . $iblockId . ' не найден.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'IBLOCK_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_CR_IBLOCK_NOT_FOUND', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId . ' not found.')];
         }
 
         $fileProps = Discovery::getIblockFileProperties($iblockId);
@@ -151,7 +154,7 @@ class CatalogReader
         $total = (int) $rsElements->NavRecordCount;
         $totalPages = max(1, (int) $rsElements->NavPageCount);
         $items = [];
-        $iblockName = (string) ($iblock['NAME'] ?? ('Инфоблок #' . $iblockId));
+        $iblockName = (string) ($iblock['NAME'] ?? (Loc::getMessage('PRESETER_CR_IBLOCK_FALLBACK', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId)));
 
         while ($el = $rsElements->GetNext()) {
             $elementId = (int) $el['ID'];
@@ -163,7 +166,7 @@ class CatalogReader
                 $img = self::buildImageEntry(
                     $detailPicId,
                     'bx_detail',
-                    'Детальная картинка',
+                    Loc::getMessage('PRESETER_CR_DETAIL_PICTURE') ?: 'Detail picture',
                     true,
                     false,
                     $position++
@@ -178,7 +181,7 @@ class CatalogReader
                 $img = self::buildImageEntry(
                     $previewPicId,
                     'bx_preview',
-                    'Картинка анонса',
+                    Loc::getMessage('PRESETER_CR_PREVIEW_PICTURE') ?: 'Preview picture',
                     $detailPicId <= 0,
                     false,
                     $position++
@@ -284,15 +287,15 @@ class CatalogReader
         string $sort
     ): array {
         if (!Loader::includeModule('iblock')) {
-            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => 'Модуль iblock недоступен.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => Loc::getMessage('PRESETER_CR_NO_IBLOCK') ?: 'Module iblock unavailable.'];
         }
         if ($iblockId <= 0 || !Config::isIblockAllowed($iblockId)) {
-            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => 'Инфоблок #' . $iblockId . ' не разрешён в настройках коннектора.'];
+            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => Loc::getMessage('PRESETER_CR_IBLOCK_FORBIDDEN', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId . ' forbidden.')];
         }
 
         $iblock = \CIBlock::GetByID($iblockId)->Fetch();
         if (!is_array($iblock)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'IBLOCK_NOT_FOUND', 'error' => 'Инфоблок #' . $iblockId . ' не найден.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'IBLOCK_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_CR_IBLOCK_NOT_FOUND', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId . ' not found.')];
         }
 
         $ufFields = Discovery::getSectionFileUserFields($iblockId);
@@ -360,7 +363,7 @@ class CatalogReader
         $totalPages = max(1, (int) ceil($total / $perPage));
         $pageSlice = array_slice($matchingSections, ($page - 1) * $perPage, $perPage);
         $items = [];
-        $iblockName = (string) ($iblock['NAME'] ?? ('Инфоблок #' . $iblockId));
+        $iblockName = (string) ($iblock['NAME'] ?? (Loc::getMessage('PRESETER_CR_IBLOCK_FALLBACK', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId)));
 
         foreach ($pageSlice as $sec) {
             $sectionId = (int) $sec['ID'];
@@ -372,7 +375,7 @@ class CatalogReader
                 $img = self::buildImageEntry(
                     $picId,
                     'bx_preview',
-                    'Изображение раздела',
+                    Loc::getMessage('PRESETER_CR_SECTION_PICTURE') ?: 'Section picture',
                     true,
                     false,
                     $position++
@@ -387,7 +390,7 @@ class CatalogReader
                 $img = self::buildImageEntry(
                     $detailPicId,
                     'bx_detail',
-                    'Детальная картинка раздела',
+                    Loc::getMessage('PRESETER_CR_SECTION_DETAIL_PICTURE') ?: 'Section detail picture',
                     $picId <= 0,
                     false,
                     $position++
@@ -436,8 +439,8 @@ class CatalogReader
                 'entityId' => (string) $sectionId,
                 'sourceType' => 'bx_iblock_sections',
                 'restBase' => 'section:' . $iblockId,
-                'entityTypeLabel' => 'Разделы: ' . $iblockName,
-                'title' => html_entity_decode((string) ($sec['~NAME'] ?? $sec['NAME'] ?? ('Раздел #' . $sectionId)), ENT_QUOTES, Encoding::getSiteCharset()),
+                'entityTypeLabel' => Loc::getMessage('PRESETER_CR_SECTIONS_PREFIX', ['#NAME#' => $iblockName]) ?: ('Sections: ' . $iblockName),
+                'title' => html_entity_decode((string) ($sec['~NAME'] ?? $sec['NAME'] ?? (Loc::getMessage('PRESETER_CR_SECTION_FALLBACK', ['#ID#' => $sectionId]) ?: ('Section #' . $sectionId))), ENT_QUOTES, Encoding::getSiteCharset()),
                 'sku' => (string) ($sec['CODE'] ?? ''),
                 'status' => ($sec['ACTIVE'] ?? 'Y') === 'Y' ? 'active' : 'inactive',
                 'permalink' => $permalink,
@@ -468,15 +471,15 @@ class CatalogReader
         string $sort
     ): array {
         if (!Loader::includeModule('highloadblock')) {
-            return ['ok' => false, 'status' => 500, 'code' => 'NO_HLBLOCK', 'error' => 'Модуль highloadblock недоступен.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'NO_HLBLOCK', 'error' => Loc::getMessage('PRESETER_CR_NO_HLBLOCK') ?: 'Module highloadblock unavailable.'];
         }
         if ($hlId <= 0 || !Config::isHlBlockAllowed($hlId)) {
-            return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCK_FORBIDDEN', 'error' => 'Highload-блок #' . $hlId . ' не разрешён в настройках коннектора.'];
+            return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCK_FORBIDDEN', 'error' => Loc::getMessage('PRESETER_CR_HLBLOCK_FORBIDDEN', ['#ID#' => $hlId]) ?: ('Highload-block #' . $hlId . ' forbidden.')];
         }
 
         $hl = \Bitrix\Highloadblock\HighloadBlockTable::getById($hlId)->fetch();
         if (!is_array($hl)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'HLBLOCK_NOT_FOUND', 'error' => 'Highload-блок #' . $hlId . ' не найден.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'HLBLOCK_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_CR_HLBLOCK_NOT_FOUND', ['#ID#' => $hlId]) ?: ('Highload-block #' . $hlId . ' not found.')];
         }
 
         $fileFields = Discovery::getUserFileFieldsByEntity('HLBLOCK_' . $hlId);

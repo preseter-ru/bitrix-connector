@@ -18,7 +18,7 @@ if (!Loader::includeModule('preseter.connector')) {
     echo json_encode([
         'ok' => false,
         'code' => 'MODULE_NOT_INSTALLED',
-        'error' => 'Модуль preseter.connector не установлен или отключён.',
+        'error' => 'Module preseter.connector is not installed or disabled.',
     ], JSON_UNESCAPED_UNICODE);
     die();
 }

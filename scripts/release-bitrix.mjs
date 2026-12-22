@@ -225,21 +225,67 @@ fs.mkdirSync(siteDownloadsDir, { recursive: true });
 const siteZipPath = path.join(siteDownloadsDir, "preseter-bitrix-connector.zip");
 fs.writeFileSync(siteZipPath, directZip);
 
-// Build Artifact 2: Bitrix Marketplace .last_version ZIP (Windows-1251 for partners.1c-bitrix.ru)
+// Build Artifact 2: Bitrix Marketplace .last_version ZIP & TAR.GZ (Windows-1251 for partners.1c-bitrix.ru)
+// Enforce 1C-Bitrix rule: non-lang PHP files MUST be pure ASCII (Update System only converts lang/**/*.php!)
+const nonAsciiViolations = [];
 const marketEntries = collectFiles(moduleSrcDir, ".last_version", (relPath, data) => {
-  if (relPath.toLowerCase().endsWith(".php")) {
-    return utf8ToWindows1251(data.toString("utf8"));
+  const lower = relPath.toLowerCase();
+  if (lower.endsWith(".php")) {
+    const text = data.toString("utf8");
+    const isLangFile = lower.includes("/lang/");
+    if (!isLangFile && /[^\x00-\x7f]/.test(text)) {
+      nonAsciiViolations.push(relPath);
+    }
+    return isLangFile ? utf8ToWindows1251(text) : data;
   }
   return data;
 });
+if (nonAsciiViolations.length > 0) {
+  console.error("ERROR: Non-ASCII characters found in non-lang PHP files (Bitrix Update System only converts lang/):", nonAsciiViolations);
+  process.exit(1);
+}
+
+function createTarBuffer(entries) {
+  const blocks = [];
+  for (const { zipPath, data } of entries) {
+    const header = Buffer.alloc(512, 0);
+    const nameBytes = Buffer.from(zipPath.replace(/\\/g, "/"), "utf8");
+    if (nameBytes.length > 100) {
+      throw new Error(`TAR path too long (>100 bytes): ${zipPath}`);
+    }
+    nameBytes.copy(header, 0);
+    header.write("0000644\0", 100, "ascii");
+    header.write("0000000\0", 108, "ascii");
+    header.write("0000000\0", 116, "ascii");
+    header.write(data.length.toString(8).padStart(11, "0") + "\0", 124, "ascii");
+    const mtime = Math.floor(Date.now() / 1000).toString(8).padStart(11, "0") + "\0";
+    header.write(mtime, 136, "ascii");
+    header.write("        ", 148, "ascii");
+    header.write("0", 156, "ascii");
+    header.write("ustar\0", 257, "ascii");
+    header.write("00", 263, "ascii");
+    let chksum = 0;
+    for (let i = 0; i < 512; i++) chksum += header[i];
+    header.write(chksum.toString(8).padStart(6, "0") + "\0 ", 148, "ascii");
+    blocks.push(header, data);
+    const pad = (512 - (data.length % 512)) % 512;
+    if (pad > 0) blocks.push(Buffer.alloc(pad, 0));
+  }
+  blocks.push(Buffer.alloc(1024, 0));
+  return Buffer.concat(blocks);
+}
+
 const marketZip = createZipBuffer(marketEntries);
+const marketTarGz = zlib.gzipSync(createTarBuffer(marketEntries), { level: 9 });
 const distDir = path.join(connectorRoot, "dist");
 fs.mkdirSync(distDir, { recursive: true });
 const marketZipPath = path.join(
   distDir,
   `${moduleId}-${version}-marketplace.zip`
 );
+const marketTarPath = path.join(distDir, ".last_version.tar.gz");
 fs.writeFileSync(marketZipPath, marketZip);
+fs.writeFileSync(marketTarPath, marketTarGz);
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 
@@ -247,7 +293,10 @@ console.log(`Built 1C-Bitrix connector v${version} (${moduleId}) from single sou
 console.log(`  1) Site direct download ZIP (${directZip.length} bytes):`);
 console.log(`     ${siteZipPath}`);
 console.log(`     SHA-256: ${sha256(directZip)}\n`);
-console.log(`  2) Bitrix Marketplace ZIP (${marketZip.length} bytes):`);
+console.log(`  2) Bitrix Marketplace .last_version.tar.gz (${marketTarGz.length} bytes, CP1251 lang):`);
+console.log(`     ${marketTarPath}`);
+console.log(`     SHA-256: ${sha256(marketTarGz)}\n`);
+console.log(`  3) Bitrix Marketplace ZIP (${marketZip.length} bytes, CP1251 lang):`);
 console.log(`     ${marketZipPath}`);
 console.log(`     SHA-256: ${sha256(marketZip)}\n`);
 console.log("  3) Sync to public GitHub repo (once remote 'bitrix-public' is added):");

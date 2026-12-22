@@ -1,0 +1,3 @@
+<?php
+$MESS['PRESETER_DISC_DEFAULT_SITE'] = '1С-Битрикс';
+$MESS['PRESETER_DISC_IBLOCK_FALLBACK'] = 'Инфоблок ##ID#';

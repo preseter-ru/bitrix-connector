@@ -5,6 +5,10 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
     die();
 }
 
+use Bitrix\Main\Localization\Loc;
+
+Loc::loadMessages(__FILE__);
+
 class Auth
 {
     public static function extractTokenFromRequest(): string
@@ -52,7 +56,7 @@ class Auth
                 'ok' => false,
                 'status' => 503,
                 'code' => 'CONNECTOR_DISABLED',
-                'error' => 'API коннектора отключено в настройках модуля 1С-Битрикс.',
+                'error' => Loc::getMessage('PRESETER_AUTH_DISABLED') ?: 'Connector API is disabled.',
             ];
         }
 
@@ -62,7 +66,7 @@ class Auth
                 'ok' => false,
                 'status' => 503,
                 'code' => 'API_KEY_NOT_CONFIGURED',
-                'error' => 'API-ключ не настроен в модуле preseter.connector.',
+                'error' => Loc::getMessage('PRESETER_AUTH_KEY_NOT_CONFIGURED') ?: 'API key is not configured.',
             ];
         }
 
@@ -72,7 +76,7 @@ class Auth
                 'ok' => false,
                 'status' => 401,
                 'code' => 'UNAUTHORIZED',
-                'error' => 'Не передан API-ключ (заголовок X-Preseter-Key или Authorization: Bearer).',
+                'error' => Loc::getMessage('PRESETER_AUTH_NO_KEY') ?: 'Missing API key header.',
             ];
         }
 
@@ -81,7 +85,7 @@ class Auth
                 'ok' => false,
                 'status' => 401,
                 'code' => 'INVALID_API_KEY',
-                'error' => 'Неверный API-ключ коннектора 1С-Битрикс.',
+                'error' => Loc::getMessage('PRESETER_AUTH_INVALID_KEY') ?: 'Invalid API key.',
             ];
         }
 

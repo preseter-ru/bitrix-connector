@@ -8,6 +8,9 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
 use Bitrix\Main\Application;
 use Bitrix\Main\Event;
 use Bitrix\Main\Loader;
+use Bitrix\Main\Localization\Loc;
+
+Loc::loadMessages(__FILE__);
 
 class ImageWriter
 {
@@ -42,7 +45,7 @@ class ImageWriter
         $requestedFileName = trim(Encoding::fromUtf8((string) ($params['fileName'] ?? '')));
 
         if ($entityId <= 0) {
-            return ['ok' => false, 'status' => 400, 'code' => 'INVALID_ENTITY_ID', 'error' => 'Не указан корректный entityId.'];
+            return ['ok' => false, 'status' => 400, 'code' => 'INVALID_ENTITY_ID', 'error' => Loc::getMessage('PRESETER_IW_INVALID_ENTITY_ID') ?: 'Invalid entityId.'];
         }
 
         // Validate uploaded binary (unless dryRun without file)
@@ -82,7 +85,7 @@ class ImageWriter
                 );
             } elseif ($sourceType === 'bx_iblock_sections') {
                 if (!Config::isSectionsAllowed()) {
-                    return ['ok' => false, 'status' => 403, 'code' => 'SECTIONS_DISABLED', 'error' => 'Работа с разделами отключена в настройках модуля.'];
+                    return ['ok' => false, 'status' => 403, 'code' => 'SECTIONS_DISABLED', 'error' => Loc::getMessage('PRESETER_IW_SECTIONS_DISABLED') ?: 'Sections disabled.'];
                 }
                 $iblockId = CatalogReader::parseRestBaseId($restBase, 'section');
                 $result = self::writeSectionImage(
@@ -101,7 +104,7 @@ class ImageWriter
                 );
             } elseif ($sourceType === 'bx_hlblock') {
                 if (!Config::isHlBlocksAllowed()) {
-                    return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCKS_DISABLED', 'error' => 'Работа с Highload-блоками отключена в настройках модуля.'];
+                    return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCKS_DISABLED', 'error' => Loc::getMessage('PRESETER_IW_HLBLOCKS_DISABLED') ?: 'Highload-blocks disabled.'];
                 }
                 $hlId = CatalogReader::parseRestBaseId($restBase, 'hlblock');
                 $result = self::writeHlBlockImage(
@@ -118,7 +121,7 @@ class ImageWriter
                     $safeName
                 );
             } else {
-                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_SOURCE_TYPE', 'error' => 'Неизвестный тип источника: ' . $sourceType];
+                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_SOURCE_TYPE', 'error' => Loc::getMessage('PRESETER_IW_INVALID_SOURCE_TYPE', ['#TYPE#' => $sourceType]) ?: ('Unknown sourceType: ' . $sourceType)];
             }
 
             if (!$dryRun && !empty($result['ok'])) {
@@ -176,11 +179,11 @@ class ImageWriter
         if (is_array($uploadedFileEntry) && isset($uploadedFileEntry['tmp_name']) && is_uploaded_file($uploadedFileEntry['tmp_name'])) {
             $err = (int) ($uploadedFileEntry['error'] ?? UPLOAD_ERR_OK);
             if ($err !== UPLOAD_ERR_OK) {
-                return ['ok' => false, 'status' => 400, 'code' => 'UPLOAD_ERROR', 'error' => 'Ошибка загрузки файла (PHP upload error #' . $err . ').'];
+                return ['ok' => false, 'status' => 400, 'code' => 'UPLOAD_ERROR', 'error' => Loc::getMessage('PRESETER_IW_UPLOAD_ERROR', ['#CODE#' => $err]) ?: ('PHP upload error #' . $err)];
             }
             $size = (int) ($uploadedFileEntry['size'] ?? 0);
             if ($size <= 0 || $size > $maxBytes) {
-                return ['ok' => false, 'status' => 413, 'code' => 'FILE_TOO_LARGE', 'error' => 'Размер файла превышает лимит (' . round($maxBytes / 1048576) . ' МБ).'];
+                return ['ok' => false, 'status' => 413, 'code' => 'FILE_TOO_LARGE', 'error' => Loc::getMessage('PRESETER_IW_FILE_TOO_LARGE', ['#MB#' => round($maxBytes / 1048576)]) ?: 'File exceeds size limit.'];
             }
             $bytes = @file_get_contents($uploadedFileEntry['tmp_name']);
             if ($origName === '' && !empty($uploadedFileEntry['name'])) {
@@ -193,30 +196,30 @@ class ImageWriter
             }
             $decoded = base64_decode($rawB64, true);
             if ($decoded === false || strlen($decoded) === 0) {
-                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_BASE64', 'error' => 'Некорректные base64-данные изображения.'];
+                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_BASE64', 'error' => Loc::getMessage('PRESETER_IW_INVALID_BASE64') ?: 'Invalid base64 image data.'];
             }
             if (strlen($decoded) > $maxBytes) {
-                return ['ok' => false, 'status' => 413, 'code' => 'FILE_TOO_LARGE', 'error' => 'Размер файла превышает лимит (' . round($maxBytes / 1048576) . ' МБ).'];
+                return ['ok' => false, 'status' => 413, 'code' => 'FILE_TOO_LARGE', 'error' => Loc::getMessage('PRESETER_IW_FILE_TOO_LARGE', ['#MB#' => round($maxBytes / 1048576)]) ?: 'File exceeds size limit.'];
             }
             $bytes = $decoded;
         } else {
-            return ['ok' => false, 'status' => 400, 'code' => 'NO_FILE', 'error' => 'Не передан файл изображения.'];
+            return ['ok' => false, 'status' => 400, 'code' => 'NO_FILE', 'error' => Loc::getMessage('PRESETER_IW_NO_FILE') ?: 'No image file provided.'];
         }
 
         if (!is_string($bytes) || strlen($bytes) < 12) {
-            return ['ok' => false, 'status' => 400, 'code' => 'INVALID_IMAGE', 'error' => 'Пустой или повреждённый файл изображения.'];
+            return ['ok' => false, 'status' => 400, 'code' => 'INVALID_IMAGE', 'error' => Loc::getMessage('PRESETER_IW_INVALID_IMAGE') ?: 'Empty or corrupted image file.'];
         }
 
         $mime = self::sniffImageMime($bytes);
         if ($mime === null || !isset(self::ALLOWED_MIME_MAP[$mime])) {
-            return ['ok' => false, 'status' => 400, 'code' => 'UNSUPPORTED_IMAGE_FORMAT', 'error' => 'Поддерживаются только растровые изображения JPEG, PNG, WebP и GIF.'];
+            return ['ok' => false, 'status' => 400, 'code' => 'UNSUPPORTED_IMAGE_FORMAT', 'error' => Loc::getMessage('PRESETER_IW_UNSUPPORTED_FORMAT') ?: 'Only JPEG, PNG, WebP and GIF are supported.'];
         }
 
         $ext = self::ALLOWED_MIME_MAP[$mime];
         $safeFileName = self::sanitizeFileName($origName, $ext);
         $tmpPath = $tmpDir . '/ps_' . uniqid('', true) . '.' . $ext;
         if (@file_put_contents($tmpPath, $bytes) === false) {
-            return ['ok' => false, 'status' => 500, 'code' => 'TMP_WRITE_FAILED', 'error' => 'Не удалось сохранить временный файл на сервере Битрикс.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'TMP_WRITE_FAILED', 'error' => Loc::getMessage('PRESETER_IW_TMP_WRITE_FAILED') ?: 'Failed to write temp file.'];
         }
 
         return [
@@ -307,10 +310,10 @@ class ImageWriter
         string $safeName
     ): array {
         if (!Loader::includeModule('iblock')) {
-            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => 'Модуль iblock недоступен.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => Loc::getMessage('PRESETER_IW_NO_IBLOCK') ?: 'Module iblock unavailable.'];
         }
         if ($iblockId <= 0 || !Config::isIblockAllowed($iblockId)) {
-            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => 'Инфоблок #' . $iblockId . ' не разрешён в настройках коннектора.'];
+            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => Loc::getMessage('PRESETER_IW_IBLOCK_FORBIDDEN', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId . ' forbidden.')];
         }
 
         $el = \CIBlockElement::GetList(
@@ -322,7 +325,7 @@ class ImageWriter
         )->Fetch();
 
         if (!is_array($el)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'ELEMENT_NOT_FOUND', 'error' => 'Элемент #' . $elementId . ' не найден в инфоблоке #' . $iblockId . '.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'ELEMENT_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_ELEMENT_NOT_FOUND', ['#ID#' => $elementId, '#IBLOCK_ID#' => $iblockId]) ?: ('Element #' . $elementId . ' not found.')];
         }
 
         $entityTitle = (string) ($el['NAME'] ?? ('#' . $elementId));
@@ -330,7 +333,9 @@ class ImageWriter
         // 1. PREVIEW_PICTURE or DETAIL_PICTURE
         if ($slotKind === 'bx_preview' || $slotKind === 'bx_detail') {
             $fieldKey = $slotKind === 'bx_preview' ? 'PREVIEW_PICTURE' : 'DETAIL_PICTURE';
-            $slotHuman = $slotKind === 'bx_preview' ? 'картинку анонса' : 'детальную картинку';
+            $slotHuman = $slotKind === 'bx_preview'
+                ? (Loc::getMessage('PRESETER_IW_SLOT_PREVIEW') ?: 'preview picture')
+                : (Loc::getMessage('PRESETER_IW_SLOT_DETAIL') ?: 'detail picture');
 
             if ($dryRun) {
                 return [
@@ -345,14 +350,14 @@ class ImageWriter
                     'mode' => 'replace',
                     'uploadedMediaId' => null,
                     'uploadedMediaUrl' => null,
-                    'summary' => 'Проверка пройдена: заменит ' . $slotHuman . ' у «' . $entityTitle . '».',
+                    'summary' => Loc::getMessage('PRESETER_IW_DRY_ELEMENT_PIC', ['#SLOT#' => $slotHuman, '#TITLE#' => $entityTitle]) ?: 'Dry-run OK.',
                 ];
             }
 
             $fileArray = self::buildBitrixFileArray((string) $tmpPath, (string) $mimeType, $safeName, $alt, 'iblock');
             $ibElement = new \CIBlockElement();
             if (!$ibElement->Update($elementId, [$fieldKey => $fileArray])) {
-                return ['ok' => false, 'status' => 500, 'code' => 'UPDATE_FAILED', 'error' => 'Не удалось обновить элемент: ' . $ibElement->LAST_ERROR];
+                return ['ok' => false, 'status' => 500, 'code' => 'UPDATE_FAILED', 'error' => Loc::getMessage('PRESETER_IW_UPDATE_ELEMENT_FAILED', ['#ERR#' => $ibElement->LAST_ERROR]) ?: ('Update failed: ' . $ibElement->LAST_ERROR)];
             }
 
             self::clearIblockCache($iblockId);
@@ -380,14 +385,14 @@ class ImageWriter
                 'mode' => 'replace',
                 'uploadedMediaId' => $newFileId > 0 ? (string) $newFileId : null,
                 'uploadedMediaUrl' => $newUrl,
-                'summary' => 'Обновлена ' . $slotHuman . ' у «' . $entityTitle . '».',
+                'summary' => Loc::getMessage('PRESETER_IW_UPDATED_ELEMENT_PIC', ['#SLOT#' => $slotHuman, '#TITLE#' => $entityTitle]) ?: 'Updated.',
             ];
         }
 
         // 2. PROPERTY_TYPE = 'F' (single or multiple)
         if ($slotKind === 'bx_prop_file' || $slotKind === 'bx_prop_gallery') {
             if ($fieldName === '') {
-                return ['ok' => false, 'status' => 400, 'code' => 'MISSING_PROPERTY_CODE', 'error' => 'Не указан код файлового свойства (acfFieldName).'];
+                return ['ok' => false, 'status' => 400, 'code' => 'MISSING_PROPERTY_CODE', 'error' => Loc::getMessage('PRESETER_IW_MISSING_PROP_CODE') ?: 'Missing acfFieldName.'];
             }
 
             $propFilter = ['IBLOCK_ID' => $iblockId, 'PROPERTY_TYPE' => 'F'];
@@ -398,7 +403,7 @@ class ImageWriter
             }
             $prop = \CIBlockProperty::GetList([], $propFilter)->Fetch();
             if (!is_array($prop)) {
-                return ['ok' => false, 'status' => 404, 'code' => 'PROPERTY_NOT_FOUND', 'error' => 'Файловое свойство «' . $fieldName . '» не найдено в инфоблоке #' . $iblockId . '.'];
+                return ['ok' => false, 'status' => 404, 'code' => 'PROPERTY_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_PROP_NOT_FOUND', ['#FIELD#' => $fieldName, '#IBLOCK_ID#' => $iblockId]) ?: 'Property not found.'];
             }
 
             $propId = (int) $prop['ID'];
@@ -408,9 +413,9 @@ class ImageWriter
             $effectiveMode = ($isMultiple && $mode === 'append') ? 'append' : 'replace';
 
             if ($dryRun) {
-                $actionText = $effectiveMode === 'append'
-                    ? ('добавит фото в свойство «' . $propName . '»')
-                    : ('заменит фото в свойстве «' . $propName . '»');
+                $drySummary = $effectiveMode === 'append'
+                    ? (Loc::getMessage('PRESETER_IW_DRY_PROP_APPEND', ['#PROP#' => $propName, '#TITLE#' => $entityTitle]) ?: 'Dry-run OK.')
+                    : (Loc::getMessage('PRESETER_IW_DRY_PROP_REPLACE', ['#PROP#' => $propName, '#TITLE#' => $entityTitle]) ?: 'Dry-run OK.');
                 return [
                     'ok' => true,
                     'status' => 200,
@@ -423,7 +428,7 @@ class ImageWriter
                     'mode' => $effectiveMode,
                     'uploadedMediaId' => null,
                     'uploadedMediaUrl' => null,
-                    'summary' => 'Проверка пройдена: ' . $actionText . ' у «' . $entityTitle . '».',
+                    'summary' => $drySummary,
                 ];
             }
 
@@ -567,12 +572,12 @@ class ImageWriter
                 'uploadedMediaId' => $newFileId > 0 ? (string) $newFileId : null,
                 'uploadedMediaUrl' => $newUrl,
                 'summary' => ($effectiveMode === 'append'
-                    ? ('Фото добавлено в свойство «' . $propName . '» у «' . $entityTitle . '».')
-                    : ('Фото обновлено в свойстве «' . $propName . '» у «' . $entityTitle . '».')),
+                    ? (Loc::getMessage('PRESETER_IW_PROP_APPENDED', ['#PROP#' => $propName, '#TITLE#' => $entityTitle]) ?: 'Appended.')
+                    : (Loc::getMessage('PRESETER_IW_PROP_REPLACED', ['#PROP#' => $propName, '#TITLE#' => $entityTitle]) ?: 'Updated.')),
             ];
         }
 
-        return ['ok' => false, 'status' => 400, 'code' => 'INVALID_SLOT_KIND', 'error' => 'Неподдерживаемый слот для элемента: ' . $slotKind];
+        return ['ok' => false, 'status' => 400, 'code' => 'INVALID_SLOT_KIND', 'error' => Loc::getMessage('PRESETER_IW_INVALID_ELEMENT_SLOT', ['#SLOT#' => $slotKind]) ?: ('Unsupported slot: ' . $slotKind)];
     }
 
     /**
@@ -593,16 +598,16 @@ class ImageWriter
         string $safeName
     ): array {
         if (!Loader::includeModule('iblock')) {
-            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => 'Модуль iblock недоступен.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'NO_IBLOCK', 'error' => Loc::getMessage('PRESETER_IW_NO_IBLOCK') ?: 'Module iblock unavailable.'];
         }
         if ($iblockId <= 0 || !Config::isIblockAllowed($iblockId)) {
-            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => 'Инфоблок #' . $iblockId . ' не разрешён в настройках коннектора.'];
+            return ['ok' => false, 'status' => 403, 'code' => 'IBLOCK_FORBIDDEN', 'error' => Loc::getMessage('PRESETER_IW_IBLOCK_FORBIDDEN', ['#ID#' => $iblockId]) ?: ('Iblock #' . $iblockId . ' forbidden.')];
         }
 
         $select = ['ID', 'IBLOCK_ID', 'NAME', 'PICTURE', 'DETAIL_PICTURE'];
         if ($slotKind === 'bx_section_uf' && $fieldName !== '') {
             if (!preg_match('/^UF_[A-Z0-9_]{1,50}$/', $fieldName)) {
-                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_UF_CODE', 'error' => 'Некорректный код пользовательского поля раздела.'];
+                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_UF_CODE', 'error' => Loc::getMessage('PRESETER_IW_INVALID_UF_CODE') ?: 'Invalid section UF code.'];
             }
             $select[] = $fieldName;
         }
@@ -614,10 +619,10 @@ class ImageWriter
         )->Fetch();
 
         if (!is_array($sec)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'SECTION_NOT_FOUND', 'error' => 'Раздел #' . $sectionId . ' не найден.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'SECTION_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_SECTION_NOT_FOUND', ['#ID#' => $sectionId]) ?: ('Section #' . $sectionId . ' not found.')];
         }
 
-        $entityTitle = (string) ($sec['NAME'] ?? ('Раздел #' . $sectionId));
+        $entityTitle = (string) ($sec['NAME'] ?? (Loc::getMessage('PRESETER_IW_SECTION_FALLBACK', ['#ID#' => $sectionId]) ?: ('Section #' . $sectionId)));
 
         if ($slotKind === 'bx_preview' || $slotKind === 'bx_detail') {
             $fieldKey = $slotKind === 'bx_preview' ? 'PICTURE' : 'DETAIL_PICTURE';
@@ -634,14 +639,14 @@ class ImageWriter
                     'mode' => 'replace',
                     'uploadedMediaId' => null,
                     'uploadedMediaUrl' => null,
-                    'summary' => 'Проверка пройдена: обновит изображение раздела «' . $entityTitle . '».',
+                    'summary' => Loc::getMessage('PRESETER_IW_DRY_SECTION_PIC', ['#TITLE#' => $entityTitle]) ?: 'Dry-run OK.',
                 ];
             }
 
             $fileArray = self::buildBitrixFileArray((string) $tmpPath, (string) $mimeType, $safeName, $alt, 'iblock');
             $bs = new \CIBlockSection();
             if (!$bs->Update($sectionId, [$fieldKey => $fileArray])) {
-                return ['ok' => false, 'status' => 500, 'code' => 'SECTION_UPDATE_FAILED', 'error' => 'Не удалось обновить раздел: ' . $bs->LAST_ERROR];
+                return ['ok' => false, 'status' => 500, 'code' => 'SECTION_UPDATE_FAILED', 'error' => Loc::getMessage('PRESETER_IW_UPDATE_SECTION_FAILED', ['#ERR#' => $bs->LAST_ERROR]) ?: ('Section update failed: ' . $bs->LAST_ERROR)];
             }
 
             self::clearIblockCache($iblockId);
@@ -666,17 +671,17 @@ class ImageWriter
                 'mode' => 'replace',
                 'uploadedMediaId' => $newFileId > 0 ? (string) $newFileId : null,
                 'uploadedMediaUrl' => $newFileId > 0 ? Config::buildAbsoluteUrl(\CFile::GetPath($newFileId)) : null,
-                'summary' => 'Обновлено изображение раздела «' . $entityTitle . '».',
+                'summary' => Loc::getMessage('PRESETER_IW_UPDATED_SECTION_PIC', ['#TITLE#' => $entityTitle]) ?: 'Updated.',
             ];
         }
 
         if ($slotKind === 'bx_section_uf') {
             if ($fieldName === '') {
-                return ['ok' => false, 'status' => 400, 'code' => 'MISSING_UF_CODE', 'error' => 'Не указан код пользовательского поля раздела.'];
+                return ['ok' => false, 'status' => 400, 'code' => 'MISSING_UF_CODE', 'error' => Loc::getMessage('PRESETER_IW_MISSING_UF_CODE') ?: 'Missing section UF code.'];
             }
             $ufMeta = self::findUserFileField('IBLOCK_' . $iblockId . '_SECTION', $fieldName);
             if ($ufMeta === null) {
-                return ['ok' => false, 'status' => 404, 'code' => 'UF_NOT_FOUND', 'error' => 'Пользовательское файловое поле «' . $fieldName . '» не найдено у разделов инфоблока #' . $iblockId . '.'];
+                return ['ok' => false, 'status' => 404, 'code' => 'UF_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_SECTION_UF_NOT_FOUND', ['#FIELD#' => $fieldName, '#IBLOCK_ID#' => $iblockId]) ?: 'Section UF not found.'];
             }
 
             $isMultiple = (bool) $ufMeta['multiple'];
@@ -695,7 +700,7 @@ class ImageWriter
                     'mode' => $effectiveMode,
                     'uploadedMediaId' => null,
                     'uploadedMediaUrl' => null,
-                    'summary' => 'Проверка пройдена: обновит поле «' . $ufMeta['name'] . '» у раздела «' . $entityTitle . '».',
+                    'summary' => Loc::getMessage('PRESETER_IW_DRY_SECTION_UF', ['#FIELD#' => $ufMeta['name'], '#TITLE#' => $entityTitle]) ?: 'Dry-run OK.',
                 ];
             }
 
@@ -711,7 +716,7 @@ class ImageWriter
 
             $bs = new \CIBlockSection();
             if (!$bs->Update($sectionId, [$fieldName => $payloadValue])) {
-                return ['ok' => false, 'status' => 500, 'code' => 'SECTION_UF_UPDATE_FAILED', 'error' => 'Не удалось обновить поле раздела: ' . $bs->LAST_ERROR];
+                return ['ok' => false, 'status' => 500, 'code' => 'SECTION_UF_UPDATE_FAILED', 'error' => Loc::getMessage('PRESETER_IW_UPDATE_SECTION_UF_FAILED', ['#ERR#' => $bs->LAST_ERROR]) ?: ('Section UF update failed: ' . $bs->LAST_ERROR)];
             }
 
             self::clearIblockCache($iblockId);
@@ -736,11 +741,11 @@ class ImageWriter
                 'mode' => $effectiveMode,
                 'uploadedMediaId' => $newFileId > 0 ? (string) $newFileId : null,
                 'uploadedMediaUrl' => $newFileId > 0 ? Config::buildAbsoluteUrl(\CFile::GetPath($newFileId)) : null,
-                'summary' => 'Обновлено поле «' . $ufMeta['name'] . '» у раздела «' . $entityTitle . '».',
+                'summary' => Loc::getMessage('PRESETER_IW_UPDATED_SECTION_UF', ['#FIELD#' => $ufMeta['name'], '#TITLE#' => $entityTitle]) ?: 'Updated.',
             ];
         }
 
-        return ['ok' => false, 'status' => 400, 'code' => 'INVALID_SLOT_KIND', 'error' => 'Неподдерживаемый слот для раздела: ' . $slotKind];
+        return ['ok' => false, 'status' => 400, 'code' => 'INVALID_SLOT_KIND', 'error' => Loc::getMessage('PRESETER_IW_INVALID_SECTION_SLOT', ['#SLOT#' => $slotKind]) ?: ('Unsupported section slot: ' . $slotKind)];
     }
 
     /**
@@ -760,30 +765,30 @@ class ImageWriter
         string $safeName
     ): array {
         if (!Loader::includeModule('highloadblock')) {
-            return ['ok' => false, 'status' => 500, 'code' => 'NO_HLBLOCK', 'error' => 'Модуль highloadblock недоступен.'];
+            return ['ok' => false, 'status' => 500, 'code' => 'NO_HLBLOCK', 'error' => Loc::getMessage('PRESETER_IW_NO_HLBLOCK') ?: 'Module highloadblock unavailable.'];
         }
         if ($hlId <= 0 || !Config::isHlBlockAllowed($hlId)) {
-            return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCK_FORBIDDEN', 'error' => 'Highload-блок #' . $hlId . ' не разрешён.'];
+            return ['ok' => false, 'status' => 403, 'code' => 'HLBLOCK_FORBIDDEN', 'error' => Loc::getMessage('PRESETER_IW_HLBLOCK_FORBIDDEN', ['#ID#' => $hlId]) ?: 'Highload-block forbidden.'];
         }
         if ($fieldName === '') {
-            return ['ok' => false, 'status' => 400, 'code' => 'MISSING_UF_CODE', 'error' => 'Не указан код файлового поля Highload-блока.'];
+            return ['ok' => false, 'status' => 400, 'code' => 'MISSING_UF_CODE', 'error' => Loc::getMessage('PRESETER_IW_MISSING_HL_UF_CODE') ?: 'Missing HL UF code.'];
         }
 
         $hl = \Bitrix\Highloadblock\HighloadBlockTable::getById($hlId)->fetch();
         if (!is_array($hl)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'HLBLOCK_NOT_FOUND', 'error' => 'Highload-блок #' . $hlId . ' не найден.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'HLBLOCK_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_HLBLOCK_NOT_FOUND', ['#ID#' => $hlId]) ?: 'Highload-block not found.'];
         }
 
         $ufMeta = self::findUserFileField('HLBLOCK_' . $hlId, $fieldName);
         if ($ufMeta === null) {
-            return ['ok' => false, 'status' => 404, 'code' => 'UF_NOT_FOUND', 'error' => 'Файловое поле «' . $fieldName . '» не найдено в Highload-блоке #' . $hlId . '.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'UF_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_HL_UF_NOT_FOUND', ['#FIELD#' => $fieldName, '#ID#' => $hlId]) ?: 'HL UF field not found.'];
         }
 
         $entity = \Bitrix\Highloadblock\HighloadBlockTable::compileEntity($hl);
         $dataClass = $entity->getDataClass();
         $row = $dataClass::getById($itemId)->fetch();
         if (!is_array($row)) {
-            return ['ok' => false, 'status' => 404, 'code' => 'HL_ITEM_NOT_FOUND', 'error' => 'Запись #' . $itemId . ' не найдена в Highload-блоке.'];
+            return ['ok' => false, 'status' => 404, 'code' => 'HL_ITEM_NOT_FOUND', 'error' => Loc::getMessage('PRESETER_IW_HL_ITEM_NOT_FOUND', ['#ID#' => $itemId]) ?: 'HL item not found.'];
         }
 
         $entityTitle = (string) ($row['UF_NAME'] ?? $row['UF_TITLE'] ?? ($hl['NAME'] . ' #' . $itemId));
@@ -803,7 +808,7 @@ class ImageWriter
                 'mode' => $effectiveMode,
                 'uploadedMediaId' => null,
                 'uploadedMediaUrl' => null,
-                'summary' => 'Проверка пройдена: обновит поле «' . $ufMeta['name'] . '» у записи «' . $entityTitle . '».',
+                'summary' => Loc::getMessage('PRESETER_IW_DRY_HL', ['#FIELD#' => $ufMeta['name'], '#TITLE#' => $entityTitle]) ?: 'Dry-run OK.',
             ];
         }
 
@@ -823,7 +828,7 @@ class ImageWriter
                 'ok' => false,
                 'status' => 500,
                 'code' => 'HL_UPDATE_FAILED',
-                'error' => 'Не удалось обновить запись Highload-блока: ' . implode('; ', $updateResult->getErrorMessages()),
+                'error' => Loc::getMessage('PRESETER_IW_UPDATE_HL_FAILED', ['#ERR#' => implode('; ', $updateResult->getErrorMessages())]) ?: 'HL update failed.',
             ];
         }
 
@@ -842,7 +847,7 @@ class ImageWriter
             'mode' => $effectiveMode,
             'uploadedMediaId' => $newFileId > 0 ? (string) $newFileId : null,
             'uploadedMediaUrl' => $newFileId > 0 ? Config::buildAbsoluteUrl(\CFile::GetPath($newFileId)) : null,
-            'summary' => 'Обновлено поле «' . $ufMeta['name'] . '» у записи «' . $entityTitle . '».',
+            'summary' => Loc::getMessage('PRESETER_IW_UPDATED_HL', ['#FIELD#' => $ufMeta['name'], '#TITLE#' => $entityTitle]) ?: 'Updated.',
         ];
     }
 

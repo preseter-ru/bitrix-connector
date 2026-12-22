@@ -5,6 +5,10 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
     die();
 }
 
+use Bitrix\Main\Localization\Loc;
+
+Loc::loadMessages(__FILE__);
+
 class Router
 {
     public static function handleRequest(): void
@@ -23,7 +27,7 @@ class Router
             self::sendJson([
                 'ok' => false,
                 'code' => $auth['code'] ?? 'UNAUTHORIZED',
-                'error' => $auth['error'] ?? 'Ошибка авторизации.',
+                'error' => $auth['error'] ?? (Loc::getMessage('PRESETER_ROUTER_AUTH_ERROR') ?: 'Authorization failed.'),
             ], (int) ($auth['status'] ?? 401));
             return;
         }
@@ -34,7 +38,7 @@ class Router
         try {
             if ($action === 'capabilities' || $action === 'ping') {
                 if ($method !== 'GET' && $method !== 'POST') {
-                    self::sendJson(['ok' => false, 'code' => 'METHOD_NOT_ALLOWED', 'error' => 'Метод не поддерживается.'], 405);
+                    self::sendJson(['ok' => false, 'code' => 'METHOD_NOT_ALLOWED', 'error' => Loc::getMessage('PRESETER_ROUTER_METHOD_NOT_ALLOWED') ?: 'Method not allowed.'], 405);
                     return;
                 }
                 $caps = Discovery::collectCapabilities();
@@ -47,7 +51,7 @@ class Router
 
             if ($action === 'items') {
                 if ($method !== 'GET') {
-                    self::sendJson(['ok' => false, 'code' => 'METHOD_NOT_ALLOWED', 'error' => 'Для action=items требуется GET.'], 405);
+                    self::sendJson(['ok' => false, 'code' => 'METHOD_NOT_ALLOWED', 'error' => Loc::getMessage('PRESETER_ROUTER_ITEMS_GET_ONLY') ?: 'GET required for action=items.'], 405);
                     return;
                 }
                 $res = CatalogReader::listItems($_GET);
@@ -59,7 +63,7 @@ class Router
 
             if ($action === 'upload') {
                 if ($method !== 'POST') {
-                    self::sendJson(['ok' => false, 'code' => 'METHOD_NOT_ALLOWED', 'error' => 'Для action=upload требуется POST.'], 405);
+                    self::sendJson(['ok' => false, 'code' => 'METHOD_NOT_ALLOWED', 'error' => Loc::getMessage('PRESETER_ROUTER_UPLOAD_POST_ONLY') ?: 'POST required for action=upload.'], 405);
                     return;
                 }
 
@@ -69,12 +73,12 @@ class Router
                     $maxJsonBody = (int) ceil(Config::getMaxUploadBytes() * 1.4) + 65536;
                     $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
                     if ($contentLength > $maxJsonBody) {
-                        self::sendJson(['ok' => false, 'code' => 'PAYLOAD_TOO_LARGE', 'error' => 'Размер запроса превышает допустимый лимит.'], 413);
+                        self::sendJson(['ok' => false, 'code' => 'PAYLOAD_TOO_LARGE', 'error' => Loc::getMessage('PRESETER_ROUTER_PAYLOAD_TOO_LARGE') ?: 'Payload too large.'], 413);
                         return;
                     }
                     $rawBody = file_get_contents('php://input', false, null, 0, $maxJsonBody + 1);
                     if (is_string($rawBody) && strlen($rawBody) > $maxJsonBody) {
-                        self::sendJson(['ok' => false, 'code' => 'PAYLOAD_TOO_LARGE', 'error' => 'Размер запроса превышает допустимый лимит.'], 413);
+                        self::sendJson(['ok' => false, 'code' => 'PAYLOAD_TOO_LARGE', 'error' => Loc::getMessage('PRESETER_ROUTER_PAYLOAD_TOO_LARGE') ?: 'Payload too large.'], 413);
                         return;
                     }
                     if (is_string($rawBody) && trim($rawBody) !== '') {
@@ -96,13 +100,13 @@ class Router
             self::sendJson([
                 'ok' => false,
                 'code' => 'UNKNOWN_ACTION',
-                'error' => 'Неизвестное действие: ' . $action,
+                'error' => Loc::getMessage('PRESETER_ROUTER_UNKNOWN_ACTION', ['#ACTION#' => $action]) ?: ('Unknown action: ' . $action),
             ], 404);
         } catch (\Throwable $e) {
             self::sendJson([
                 'ok' => false,
                 'code' => 'INTERNAL_ERROR',
-                'error' => 'Внутренняя ошибка коннектора при обработке запроса.',
+                'error' => Loc::getMessage('PRESETER_ROUTER_INTERNAL_ERROR') ?: 'Internal connector error.',
             ], 500);
         }
     }
@@ -114,6 +118,11 @@ class Router
     {
         http_response_code($statusCode);
         $utf8Payload = Encoding::toUtf8($payload);
-        echo json_encode($utf8Payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+        if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+            $flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+        }
+        $encoded = json_encode($utf8Payload, $flags);
+        echo is_string($encoded) ? $encoded : '{"ok":false,"code":"JSON_ENCODE_ERROR","error":"Failed to encode response."}';
     }
 }
