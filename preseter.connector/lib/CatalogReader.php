@@ -624,8 +624,10 @@ class CatalogReader
         // Guard against orphaned b_file rows where local file is missing on disk (skip check for external/cloud URLs)
         $rawSrc = (string) $file['SRC'];
         if (!preg_match('#^https?://#i', $rawSrc)) {
-            $diskPath = rtrim((string) $_SERVER['DOCUMENT_ROOT'], '/') . '/' . ltrim($rawSrc, '/');
-            if (!is_file($diskPath)) {
+            $docRoot = rtrim((string) $_SERVER['DOCUMENT_ROOT'], '/');
+            $diskPath = $docRoot . '/' . ltrim($rawSrc, '/');
+            $decodedPath = $docRoot . '/' . ltrim(rawurldecode($rawSrc), '/');
+            if (!is_file($diskPath) && !is_file($decodedPath)) {
                 return null;
             }
         }

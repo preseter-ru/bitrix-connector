@@ -124,14 +124,14 @@ $formAction = $APPLICATION->GetCurPage() . '?mid=' . urlencode($moduleId) . '&la
         <td width="40%"><?= Loc::getMessage('PRESETER_OPT_SITE_URL') ?>:</td>
         <td width="60%">
             <input type="text" id="preseter_site_url_input" value="<?= htmlspecialcharsbx($siteOrigin) ?>" size="44" readonly onclick="this.select();" style="font-family: monospace;">
-            <button type="button" class="adm-btn" onclick="preseterCopyField('preseter_site_url_input', this)">Скопировать</button>
+            <button type="button" class="adm-btn" onclick="preseterCopyField('preseter_site_url_input', this)"><?= Loc::getMessage('PRESETER_OPT_COPY') ?></button>
         </td>
     </tr>
     <tr>
         <td width="40%" valign="top"><?= Loc::getMessage('PRESETER_OPT_API_KEY') ?>:</td>
         <td width="60%">
             <input type="text" id="preseter_api_key_input" value="<?= htmlspecialcharsbx($apiKey) ?>" size="44" readonly onclick="this.select();" style="font-family: monospace;">
-            <button type="button" class="adm-btn" onclick="preseterCopyField('preseter_api_key_input', this)">Скопировать</button>
+            <button type="button" class="adm-btn" onclick="preseterCopyField('preseter_api_key_input', this)"><?= Loc::getMessage('PRESETER_OPT_COPY') ?></button>
             <?php if ($canWrite): ?>
                 <div style="margin-top: 8px;">
                     <button
@@ -213,12 +213,12 @@ $formAction = $APPLICATION->GetCurPage() . '?mid=' . urlencode($moduleId) . '&la
                 $checked = $allowAllIblocks || in_array($ibId, $allowedIblocks, true);
                 $tags = [];
                 if (!empty($ib['isSku'])) {
-                    $tags[] = 'SKU';
+                    $tags[] = Loc::getMessage('PRESETER_OPT_TAG_SKU');
                 } elseif (!empty($ib['isCatalog'])) {
-                    $tags[] = 'Каталог';
+                    $tags[] = Loc::getMessage('PRESETER_OPT_TAG_CATALOG');
                 }
                 if (!empty($ib['fileProperties'])) {
-                    $tags[] = 'Свойства: ' . count($ib['fileProperties']);
+                    $tags[] = Loc::getMessage('PRESETER_OPT_TAG_PROPS') . ': ' . count($ib['fileProperties']);
                 }
                 $meta = !empty($tags) ? ' (' . implode(', ', $tags) . ')' : '';
                 ?>
@@ -286,14 +286,15 @@ function preseterCopyField(inputId, btn) {
     el.select();
     el.setSelectionRange(0, 99999);
     var orig = btn.innerText;
+    var copiedLabel = '<?= \CUtil::JSEscape(Loc::getMessage('PRESETER_OPT_COPIED')) ?>';
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(el.value).then(function() {
-            btn.innerText = 'Скопировано';
+            btn.innerText = copiedLabel;
             setTimeout(function() { btn.innerText = orig; }, 1500);
         });
     } else {
         document.execCommand('copy');
-        btn.innerText = 'Скопировано';
+        btn.innerText = copiedLabel;
         setTimeout(function() { btn.innerText = orig; }, 1500);
     }
 }

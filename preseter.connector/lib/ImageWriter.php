@@ -150,12 +150,24 @@ class ImageWriter
     private static function prepareTempImage(?array $uploadedFileEntry, array $params, string $requestedFileName): array
     {
         $maxBytes = Config::getMaxUploadBytes();
-        $tmpDir = rtrim((string) $_SERVER['DOCUMENT_ROOT'], '/') . '/upload/tmp/preseter_connector';
-        if (!is_dir($tmpDir)) {
-            @mkdir($tmpDir, 0755, true);
+        $sysTmp = sys_get_temp_dir();
+        if (is_string($sysTmp) && $sysTmp !== '' && is_dir($sysTmp) && is_writable($sysTmp)) {
+            $tmpDir = rtrim($sysTmp, '/\\') . '/preseter_connector';
+            if (!is_dir($tmpDir)) {
+                @mkdir($tmpDir, 0700, true);
+            }
+        } else {
+            $tmpDir = '';
         }
-        if (!is_dir($tmpDir) || !is_writable($tmpDir)) {
-            $tmpDir = sys_get_temp_dir();
+        if ($tmpDir === '' || !is_dir($tmpDir) || !is_writable($tmpDir)) {
+            $tmpDir = rtrim((string) $_SERVER['DOCUMENT_ROOT'], '/') . '/upload/tmp/preseter_connector';
+            if (!is_dir($tmpDir)) {
+                @mkdir($tmpDir, 0755, true);
+            }
+            $htaccess = $tmpDir . '/.htaccess';
+            if (is_dir($tmpDir) && !is_file($htaccess)) {
+                @file_put_contents($htaccess, "Order deny,allow\nDeny from all\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n");
+            }
         }
 
         $bytes = null;
@@ -589,6 +601,9 @@ class ImageWriter
 
         $select = ['ID', 'IBLOCK_ID', 'NAME', 'PICTURE', 'DETAIL_PICTURE'];
         if ($slotKind === 'bx_section_uf' && $fieldName !== '') {
+            if (!preg_match('/^UF_[A-Z0-9_]{1,50}$/', $fieldName)) {
+                return ['ok' => false, 'status' => 400, 'code' => 'INVALID_UF_CODE', 'error' => 'Некорректный код пользовательского поля раздела.'];
+            }
             $select[] = $fieldName;
         }
         $sec = \CIBlockSection::GetList(

@@ -66,7 +66,17 @@ class Router
                 $params = $_POST;
                 $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
                 if (strpos($contentType, 'application/json') !== false) {
-                    $rawBody = file_get_contents('php://input');
+                    $maxJsonBody = (int) ceil(Config::getMaxUploadBytes() * 1.4) + 65536;
+                    $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+                    if ($contentLength > $maxJsonBody) {
+                        self::sendJson(['ok' => false, 'code' => 'PAYLOAD_TOO_LARGE', 'error' => 'Размер запроса превышает допустимый лимит.'], 413);
+                        return;
+                    }
+                    $rawBody = file_get_contents('php://input', false, null, 0, $maxJsonBody + 1);
+                    if (is_string($rawBody) && strlen($rawBody) > $maxJsonBody) {
+                        self::sendJson(['ok' => false, 'code' => 'PAYLOAD_TOO_LARGE', 'error' => 'Размер запроса превышает допустимый лимит.'], 413);
+                        return;
+                    }
                     if (is_string($rawBody) && trim($rawBody) !== '') {
                         $decoded = json_decode($rawBody, true);
                         if (is_array($decoded)) {
@@ -92,7 +102,7 @@ class Router
             self::sendJson([
                 'ok' => false,
                 'code' => 'INTERNAL_ERROR',
-                'error' => 'Внутренняя ошибка коннектора: ' . $e->getMessage(),
+                'error' => 'Внутренняя ошибка коннектора при обработке запроса.',
             ], 500);
         }
     }
