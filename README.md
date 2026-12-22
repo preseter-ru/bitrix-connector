@@ -9,7 +9,7 @@
 [![1C-Bitrix](https://img.shields.io/badge/1%D0%A1--%D0%91%D0%B8%D1%82%D1%80%D0%B8%D0%BA%D1%81-D7%20%7C%20UTF--8%20%26%20cp1251-E31E24.svg)]()
 [![Download ZIP](https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-.zip%20v1.0.0-5B4BFF.svg)](https://preseter.ru/downloads/preseter-bitrix-connector.zip)
 
-[Сайт Пресетера](https://preseter.ru) · [Страница интеграции](https://preseter.ru/integrations/bitrix) · [Скачать готовый .zip](https://preseter.ru/downloads/preseter-bitrix-connector.zip) · [Подключить в кабинете](https://preseter.ru/app/account/integrations?connect=bitrix)
+[Сайт Пресетер](https://preseter.ru) · [Страница интеграции](https://preseter.ru/integrations/bitrix) · [Скачать готовый .zip](https://preseter.ru/downloads/preseter-bitrix-connector.zip) · [Подключить в кабинете](https://preseter.ru/app/account/integrations?connect=bitrix)
 
 </div>
 
@@ -47,7 +47,7 @@
 2. Скопируйте папку `preseter.connector` в `/bitrix/modules/preseter.connector/` (или `/local/modules/preseter.connector/`).
 3. В админке 1С-Битрикс перейдите в **Маркетплейс → Установленные решения** и нажмите **Установить** напротив модуля *«Пресетер — коннектор пакетной обработки фото»*.
 4. Откройте **Настройки → Настройки продукта → Настройки модулей → Пресетер**, выберите разрешённые инфоблоки и скопируйте **URL сайта** и **API-ключ**.
-5. Вставьте их в [личном кабинете Пресетера](https://preseter.ru/app/account/integrations?connect=bitrix).
+5. Вставьте их в [личном кабинете Пресетер](https://preseter.ru/app/account/integrations?connect=bitrix).
 
 ### Способ 2 — Из Маркетплейса 1С-Битрикс
 Публикация бесплатного решения в `marketplace.1c-bitrix.ru` готовится — после модерации модуль можно будет ставить в 1 клик прямо из админки Битрикса.
