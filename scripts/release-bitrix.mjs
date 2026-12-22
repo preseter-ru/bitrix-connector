@@ -133,19 +133,64 @@ function createZipBuffer(entries) {
   return Buffer.concat([...localParts, centralDir, eocd]);
 }
 
-function collectFiles(dir, basePrefix) {
+function collectFiles(dir, basePrefix, transformFile) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name.startsWith(".")) continue;
     const fullPath = path.join(dir, entry.name);
     const relPath = basePrefix ? `${basePrefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
-      out.push(...collectFiles(fullPath, relPath));
+      out.push(...collectFiles(fullPath, relPath, transformFile));
     } else if (entry.isFile()) {
-      out.push({ zipPath: relPath, data: fs.readFileSync(fullPath) });
+      let data = fs.readFileSync(fullPath);
+      if (transformFile) {
+        data = transformFile(relPath, data);
+      }
+      out.push({ zipPath: relPath, data });
     }
   }
   return out;
+}
+
+/**
+ * Zero-dependency UTF-8 -> Windows-1251 encoder for 1C-Bitrix Marketplace (.last_version).
+ * partners.1c-bitrix.ru requires PHP & lang files in CP1251 (Bitrix Update System
+ * automatically converts CP1251 -> UTF-8 when installing on UTF-8 sites).
+ */
+const CP1251_EXTRA = new Map([
+  [0x0401, 0xa8], // Ё
+  [0x0451, 0xb8], // ё
+  [0x00ab, 0xab], // «
+  [0x00bb, 0xbb], // »
+  [0x2013, 0x96], // –
+  [0x2014, 0x97], // —
+  [0x2116, 0xb9], // №
+  [0x00a0, 0xa0], // NBSP
+  [0x00b7, 0xb7], // ·
+  [0x00a9, 0xa9], // ©
+  [0x2026, 0x85], // …
+]);
+
+function utf8ToWindows1251(text) {
+  const normalized = text
+    .replaceAll("→", "->")
+    .replaceAll("×", "x")
+    .replaceAll("≥", ">=")
+    .replaceAll("≤", "<=");
+  const bytes = [];
+  for (const ch of normalized) {
+    const cp = ch.codePointAt(0);
+    if (cp <= 0x7f) {
+      bytes.push(cp);
+    } else if (cp >= 0x0410 && cp <= 0x044f) {
+      bytes.push(cp - 0x0350);
+    } else if (CP1251_EXTRA.has(cp)) {
+      bytes.push(CP1251_EXTRA.get(cp));
+    } else {
+      bytes.push(0x3f); // '?'
+    }
+  }
+  return Buffer.from(bytes);
 }
 
 const installTxt = `Пресетер — модуль-коннектор для 1С-Битрикс (версия ${version})
@@ -180,8 +225,13 @@ fs.mkdirSync(siteDownloadsDir, { recursive: true });
 const siteZipPath = path.join(siteDownloadsDir, "preseter-bitrix-connector.zip");
 fs.writeFileSync(siteZipPath, directZip);
 
-// Build Artifact 2: Bitrix Marketplace .last_version ZIP
-const marketEntries = collectFiles(moduleSrcDir, ".last_version");
+// Build Artifact 2: Bitrix Marketplace .last_version ZIP (Windows-1251 for partners.1c-bitrix.ru)
+const marketEntries = collectFiles(moduleSrcDir, ".last_version", (relPath, data) => {
+  if (relPath.toLowerCase().endsWith(".php")) {
+    return utf8ToWindows1251(data.toString("utf8"));
+  }
+  return data;
+});
 const marketZip = createZipBuffer(marketEntries);
 const distDir = path.join(connectorRoot, "dist");
 fs.mkdirSync(distDir, { recursive: true });
