@@ -45,7 +45,7 @@ class Config
 
     public static function isAllowAllIblocks(): bool
     {
-        return Option::get(self::MODULE_ID, 'allow_all_iblocks', 'Y') === 'Y';
+        return Option::get(self::MODULE_ID, 'allow_all_iblocks', 'N') === 'Y';
     }
 
     /**
@@ -80,12 +80,12 @@ class Config
 
     public static function isSectionsAllowed(): bool
     {
-        return Option::get(self::MODULE_ID, 'allow_sections', 'Y') === 'Y';
+        return Option::get(self::MODULE_ID, 'allow_sections', 'N') === 'Y';
     }
 
     public static function isHlBlocksAllowed(): bool
     {
-        return Option::get(self::MODULE_ID, 'allow_hlblocks', 'Y') === 'Y';
+        return Option::get(self::MODULE_ID, 'allow_hlblocks', 'N') === 'Y';
     }
 
     /**
@@ -112,11 +112,7 @@ class Config
         if ($hlBlockId <= 0 || !self::isHlBlocksAllowed()) {
             return false;
         }
-        $allowed = self::getAllowedHlBlockIds();
-        if (empty($allowed)) {
-            return true;
-        }
-        return in_array($hlBlockId, $allowed, true);
+        return in_array($hlBlockId, self::getAllowedHlBlockIds(), true);
     }
 
     public static function getMaxUploadBytes(): int

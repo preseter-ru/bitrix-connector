@@ -75,7 +75,8 @@ if ($request->isPost() && check_bitrix_sessid() && $canWrite) {
 }
 
 $enabled = Config::isEnabled();
-$apiKey = Config::getApiKey();
+$apiKey = $canWrite ? Config::getApiKey() : '';
+$apiKeyDisplay = $canWrite ? $apiKey : str_repeat('*', 24);
 $allowAllIblocks = Config::isAllowAllIblocks();
 $allowedIblocks = Config::getAllowedIblockIds();
 $allowSections = Config::isSectionsAllowed();
@@ -130,9 +131,9 @@ $formAction = $APPLICATION->GetCurPage() . '?mid=' . urlencode($moduleId) . '&la
     <tr>
         <td width="40%" valign="top"><?= Loc::getMessage('PRESETER_OPT_API_KEY') ?>:</td>
         <td width="60%">
-            <input type="text" id="preseter_api_key_input" value="<?= htmlspecialcharsbx($apiKey) ?>" size="44" readonly onclick="this.select();" style="font-family: monospace;">
-            <button type="button" class="adm-btn" onclick="preseterCopyField('preseter_api_key_input', this)"><?= Loc::getMessage('PRESETER_OPT_COPY') ?></button>
+            <input type="text" id="preseter_api_key_input" value="<?= htmlspecialcharsbx($apiKeyDisplay) ?>" size="44" readonly <?= $canWrite ? 'onclick="this.select();"' : 'disabled' ?> style="font-family: monospace;">
             <?php if ($canWrite): ?>
+                <button type="button" class="adm-btn" onclick="preseterCopyField('preseter_api_key_input', this)"><?= Loc::getMessage('PRESETER_OPT_COPY') ?></button>
                 <div style="margin-top: 8px;">
                     <button
                         type="submit"
@@ -149,10 +150,14 @@ $formAction = $APPLICATION->GetCurPage() . '?mid=' . urlencode($moduleId) . '&la
                         style="margin-left: 8px; text-decoration: none;"
                     ><?= Loc::getMessage('PRESETER_OPT_OPEN_PRESETER') ?></a>
                 </div>
+                <div style="margin-top: 6px; color: #666; font-size: 12px;">
+                    <?= Loc::getMessage('PRESETER_OPT_API_KEY_HINT') ?>
+                </div>
+            <?php else: ?>
+                <div style="margin-top: 6px; color: #666; font-size: 12px;">
+                    <?= htmlspecialcharsbx(Loc::getMessage('PRESETER_OPT_API_KEY_HIDDEN')) ?>
+                </div>
             <?php endif; ?>
-            <div style="margin-top: 6px; color: #666; font-size: 12px;">
-                <?= Loc::getMessage('PRESETER_OPT_API_KEY_HINT') ?>
-            </div>
         </td>
     </tr>
     <tr>
@@ -254,7 +259,7 @@ $formAction = $APPLICATION->GetCurPage() . '?mid=' . urlencode($moduleId) . '&la
                 <?php foreach ($allHlBlocks as $hl): ?>
                     <?php
                     $hlId = (int) $hl['id'];
-                    $checked = empty($allowedHlBlocks) || in_array($hlId, $allowedHlBlocks, true);
+                    $checked = in_array($hlId, $allowedHlBlocks, true);
                     ?>
                     <label style="display: block; margin-bottom: 5px;">
                         <input

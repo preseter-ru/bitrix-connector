@@ -92,13 +92,13 @@ class preseter_connector extends CModule
             Option::set($this->MODULE_ID, 'enabled', 'Y');
         }
         if (Option::get($this->MODULE_ID, 'allow_all_iblocks', '') === '') {
-            Option::set($this->MODULE_ID, 'allow_all_iblocks', 'Y');
+            Option::set($this->MODULE_ID, 'allow_all_iblocks', 'N');
         }
         if (Option::get($this->MODULE_ID, 'allow_sections', '') === '') {
-            Option::set($this->MODULE_ID, 'allow_sections', 'Y');
+            Option::set($this->MODULE_ID, 'allow_sections', 'N');
         }
         if (Option::get($this->MODULE_ID, 'allow_hlblocks', '') === '') {
-            Option::set($this->MODULE_ID, 'allow_hlblocks', 'Y');
+            Option::set($this->MODULE_ID, 'allow_hlblocks', 'N');
         }
         if (Option::get($this->MODULE_ID, 'max_upload_mb', '') === '') {
             Option::set($this->MODULE_ID, 'max_upload_mb', '25');

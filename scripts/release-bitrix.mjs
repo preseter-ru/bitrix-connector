@@ -277,6 +277,21 @@ function createTarBuffer(entries) {
 
 const marketZip = createZipBuffer(marketEntries);
 const marketTarGz = zlib.gzipSync(createTarBuffer(marketEntries), { level: 9 });
+
+// Build Artifact 3: Bitrix Marketplace update package (<version>.zip with root folder <version>/ + description.ru in CP1251)
+const updateDescription = `Версия ${version}: исправлена совместимость языковых файлов (все тексты lib/ вынесены в lang/ru/lib/) для корректной работы API на сайтах UTF-8 и windows-1251 после установки из Маркетплейс.`;
+const updateEntries = [
+  ...collectFiles(moduleSrcDir, version, (relPath, data) => {
+    const lower = relPath.toLowerCase();
+    if (lower.endsWith(".php") && lower.includes("/lang/")) {
+      return utf8ToWindows1251(data.toString("utf8"));
+    }
+    return data;
+  }),
+  { zipPath: `${version}/description.ru`, data: utf8ToWindows1251(updateDescription) },
+];
+const updateZip = createZipBuffer(updateEntries);
+
 const distDir = path.join(connectorRoot, "dist");
 fs.mkdirSync(distDir, { recursive: true });
 const marketZipPath = path.join(
@@ -284,8 +299,10 @@ const marketZipPath = path.join(
   `${moduleId}-${version}-marketplace.zip`
 );
 const marketTarPath = path.join(distDir, ".last_version.tar.gz");
+const updateZipPath = path.join(distDir, `${version}.zip`);
 fs.writeFileSync(marketZipPath, marketZip);
 fs.writeFileSync(marketTarPath, marketTarGz);
+fs.writeFileSync(updateZipPath, updateZip);
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 
@@ -296,8 +313,8 @@ console.log(`     SHA-256: ${sha256(directZip)}\n`);
 console.log(`  2) Bitrix Marketplace .last_version.tar.gz (${marketTarGz.length} bytes, CP1251 lang):`);
 console.log(`     ${marketTarPath}`);
 console.log(`     SHA-256: ${sha256(marketTarGz)}\n`);
-console.log(`  3) Bitrix Marketplace ZIP (${marketZip.length} bytes, CP1251 lang):`);
-console.log(`     ${marketZipPath}`);
-console.log(`     SHA-256: ${sha256(marketZip)}\n`);
+console.log(`  3) Bitrix Marketplace update ZIP (${updateZip.length} bytes, root ${version}/ + description.ru):`);
+console.log(`     ${updateZipPath}`);
+console.log(`     SHA-256: ${sha256(updateZip)}\n`);
 console.log("  3) Sync to public GitHub repo (once remote 'bitrix-public' is added):");
 console.log("     git subtree push --prefix=integrations/bitrix-connector bitrix-public main");
