@@ -5,6 +5,7 @@ if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) {
     die();
 }
 
+use Bitrix\Main\Application;
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
@@ -44,6 +45,13 @@ class Discovery
         $iblocks = $hasIblock ? self::discoverIblocks($hasCatalog, true) : [];
         $hlBlocks = ($hasHighload && Config::isHlBlocksAllowed()) ? self::discoverHlBlocks(true) : [];
 
+        $dbType = 'mysql';
+        try {
+            $dbType = (string) Application::getConnection()->getType();
+        } catch (\Throwable $e) {
+            $dbType = 'mysql';
+        }
+
         return [
             'protocolVersion' => Config::PROTOCOL_VERSION,
             'moduleId' => Config::MODULE_ID,
@@ -52,6 +60,7 @@ class Discovery
             'siteOrigin' => Config::getSiteOrigin(),
             'bitrixVersion' => defined('SM_VERSION') ? (string) SM_VERSION : null,
             'phpVersion' => PHP_VERSION,
+            'dbType' => $dbType,
             'charset' => Encoding::getSiteCharset(),
             'supportsWebp' => self::supportsWebp(),
             'maxUploadMb' => (int) round(Config::getMaxUploadBytes() / (1024 * 1024)),
@@ -321,10 +330,7 @@ class Discovery
             try {
                 $entity = \Bitrix\Highloadblock\HighloadBlockTable::compileEntity($hl);
                 $dataClass = $entity->getDataClass();
-                $hlOr = ['LOGIC' => 'OR'];
-                foreach ($fileFields as $ff) {
-                    $hlOr[] = ['!=' . $ff['code'] => false];
-                }
+                $hlOr = self::buildHlHasImageFilter($fileFields);
                 $itemsCount = (int) $dataClass::getCount([$hlOr]);
             } catch (\Throwable $e) {
                 $itemsCount = 0;
@@ -340,6 +346,31 @@ class Discovery
         }
 
         return $result;
+    }
+
+    /**
+     * Builds a MySQL & PostgreSQL compatible D7 ORM OR-filter for Highload-block file fields.
+     * Single file fields are integer columns (must compare with > 0, never != false/empty string in pgsql);
+     * multiple file fields are serialized text columns (compare with != null and != '').
+     *
+     * @param array<int, array{code: string, name: string, multiple: bool}> $fileFields
+     * @return array<int|string, mixed>
+     */
+    public static function buildHlHasImageFilter(array $fileFields): array
+    {
+        $or = ['LOGIC' => 'OR'];
+        foreach ($fileFields as $ff) {
+            if (!empty($ff['multiple'])) {
+                $or[] = [
+                    'LOGIC' => 'AND',
+                    ['!=' . $ff['code'] => null],
+                    ['!=' . $ff['code'] => ''],
+                ];
+            } else {
+                $or[] = ['>' . $ff['code'] => 0];
+            }
+        }
+        return $or;
     }
 
     /**

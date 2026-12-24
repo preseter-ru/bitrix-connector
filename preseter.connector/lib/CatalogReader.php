@@ -499,10 +499,7 @@ class CatalogReader
             }
         }
 
-        $hlImageOr = ['LOGIC' => 'OR'];
-        foreach ($fileFields as $ff) {
-            $hlImageOr[] = ['!=' . $ff['code'] => false];
-        }
+        $hlImageOr = Discovery::buildHlHasImageFilter($fileFields);
         $filter = [$hlImageOr];
         if ($search !== '') {
             if (ctype_digit($search)) {
